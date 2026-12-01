@@ -1,0 +1,11 @@
+query RecentOrderTaxes($after: String) {
+  orders(first: 100, after: $after, sortKey: PROCESSED_AT, reverse: true) {
+    nodes {
+      name
+      processedAt
+      currentTotalTaxSet { shopMoney { amount currencyCode } }
+      currentTotalPriceSet { shopMoney { amount currencyCode } }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}

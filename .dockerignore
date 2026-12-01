@@ -1,0 +1,10 @@
+.git
+.github
+.shopify
+.react-router
+node_modules
+build
+.cache
+.env
+.env.*
+prisma/*.sqlite*

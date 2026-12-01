@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: file:/app/data/gst.sqlite
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - session-data:/app/data
+
+volumes:
+  session-data:
