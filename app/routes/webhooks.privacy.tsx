@@ -1,13 +1,16 @@
 import type { ActionFunctionArgs } from "react-router";
-import prisma from "../db.server";
+import { redactInvoiceOrders, redactInvoiceShop } from "../invoice-number.server";
 import { authenticate } from "../shopify.server";
 
 export async function action({ request }: ActionFunctionArgs) {
-  const { topic, shop } = await authenticate.webhook(request);
+  const { topic, shop, payload } = await authenticate.webhook(request);
 
-  // The report reads orders live and does not persist customer or order data.
   if (topic === "SHOP_REDACT") {
-    await prisma.session.deleteMany({ where: { shop } });
+    await redactInvoiceShop(shop);
+  }
+  if (topic === "CUSTOMERS_REDACT") {
+    const orders = (payload as { orders_to_redact?: (string | number)[] }).orders_to_redact ?? [];
+    await redactInvoiceOrders(shop, orders.map((id) => `gid://shopify/Order/${id}`));
   }
 
   return new Response(null, { status: 200 });

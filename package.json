@@ -1,5 +1,5 @@
 {
-  "name": "gst-invoice-reports",
+  "name": "gst-invoice-pdf-printer",
   "private": true,
   "scripts": {
     "build": "react-router build",

@@ -1,0 +1,18 @@
+query OrderInvoice($id: ID!, $after: String) {
+  shop { name }
+  order(id: $id) {
+    name
+    processedAt
+    currentTotalPriceSet { shopMoney { amount currencyCode } }
+    currentTotalTaxSet { shopMoney { amount currencyCode } }
+    currentTaxLines {
+      title
+      ratePercentage
+      priceSet { shopMoney { amount currencyCode } }
+    }
+    lineItems(first: 100, after: $after) {
+      nodes { id name sku currentQuantity }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}

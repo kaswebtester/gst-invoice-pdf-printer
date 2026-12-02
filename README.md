@@ -1,8 +1,8 @@
-# GST Invoice and Reports for Shopify
+# GST Invoice & PDF Printer for Shopify
 
 An embedded Shopify Admin app built from Shopify's React Router template. It reads orders live and provides a paginated order tax summary and a CSV export of the current page. Current amounts come from Shopify in the shop currency and can change after order edits and refunds. Shopify's granted order scopes determine how much history is available.
 
-The export is an accounting worksheet. GST invoice PDFs, sequential invoice numbers, GSTIN and HSN capture, GSTR-1 and GSTR-3B filing exports, IRP e-invoicing, packing slips, refund documents, email delivery, and Tally and Shopify extensions are outside this initial implementation.
+In the order tax report, open **Preview** on an order and choose **Print / Save as PDF**. The A4 preview uses current Shopify order items, tax lines, and totals. Use **Invoice settings** to choose a prefix and **Assign invoice number** on an order preview to reserve the next number for that order. Prefix changes apply to future assignments. The app stores the order ID and assigned number per shop. The printable document remains a live order summary preview, and the CSV is an accounting worksheet. Issued GST invoices, GSTIN and HSN capture, GSTR-1 and GSTR-3B filing exports, IRP e-invoicing, packing slips, refund documents, email delivery, and Tally and Shopify extensions are outside this initial implementation.
 
 ## Run against a development store
 
@@ -15,7 +15,9 @@ npm run setup
 npm run dev
 ```
 
-Select or create the app and development store when Shopify CLI prompts you. Keep the configured scope at `read_orders`. Review Shopify's protected customer data access requirements for your app and store before requesting production access. Open the CLI preview and install the app in the development store.
+Select or create the app and development store when Shopify CLI prompts you. Keep the configured scope at `read_orders`. Open the CLI preview and install the app in the development store.
+
+Shopify also requires protected customer data access for the Order object. In the Dev Dashboard, open the linked app and go to **Settings → Access requests → Protected customer data → Manage**. Select **Customer data**, explain that the app uses order numbers, dates, totals, and tax amounts for merchant reports, complete the data protection details, and save. The current report requires Level 1 access. Development-store testing can proceed after saving. Public distribution requires Shopify review. See [Shopify's protected customer data requirements](https://shopify.dev/docs/apps/launch/protected-customer-data).
 
 ## Run in Docker
 

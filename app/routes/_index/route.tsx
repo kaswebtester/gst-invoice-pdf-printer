@@ -21,7 +21,7 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>GST Invoice and Reports</h1>
+        <h1 className={styles.heading}>GST Invoice &amp; PDF Printer</h1>
         <p className={styles.text}>
           Review order taxes and export CSV reports from Shopify Admin.
         </p>

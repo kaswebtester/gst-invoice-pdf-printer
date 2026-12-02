@@ -1,25 +1,19 @@
-client_id = ""
-name = "GST Invoice and Reports"
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "e7e23f4cdcaa7c61eac55081c85e6ff2"
 application_url = "https://example.com"
 embedded = true
+name = "GST Invoice & PDF Printer"
+
+[webhooks]
+api_version = "2027-01"
 
 [access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "read_orders"
 
 [auth]
-redirect_urls = ["https://example.com/auth/callback"]
+redirect_urls = [ "https://example.com/api/auth" ]
 
-[webhooks]
-api_version = "2026-10"
-
-[[webhooks.subscriptions]]
-uri = "/webhooks/app/uninstalled"
-topics = ["app/uninstalled"]
-
-[[webhooks.subscriptions]]
-uri = "/webhooks/app/scopes_update"
-topics = ["app/scopes_update"]
-
-[[webhooks.subscriptions]]
-uri = "/webhooks/privacy"
-compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+[build]
+automatically_update_urls_on_dev = true

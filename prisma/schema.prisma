@@ -32,3 +32,20 @@ model Session {
   refreshToken        String?
   refreshTokenExpires DateTime?
 }
+
+model InvoiceSeries {
+  shop       String          @id
+  prefix     String          @default("INV-")
+  nextNumber Int             @default(1)
+  numbers    InvoiceNumber[]
+}
+
+model InvoiceNumber {
+  shop     String
+  orderId  String
+  number   String
+  series   InvoiceSeries @relation(fields: [shop], references: [shop], onDelete: Cascade)
+
+  @@id([shop, orderId])
+  @@unique([shop, number])
+}

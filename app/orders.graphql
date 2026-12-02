@@ -1,6 +1,7 @@
 query RecentOrderTaxes($after: String) {
   orders(first: 100, after: $after, sortKey: PROCESSED_AT, reverse: true) {
     nodes {
+      id
       name
       processedAt
       currentTotalTaxSet { shopMoney { amount currencyCode } }
