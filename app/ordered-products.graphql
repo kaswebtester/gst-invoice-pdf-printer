@@ -1,0 +1,20 @@
+query OrderedProducts($id: ID!, $after: String) {
+  order(id: $id) {
+    lineItems(first: 100, after: $after) {
+      nodes {
+        id
+        name
+        sku
+        quantity
+        currentQuantity
+        originalUnitPriceSet { shopMoney { amount currencyCode } }
+        taxLines {
+          title
+          ratePercentage
+          priceSet { shopMoney { amount currencyCode } }
+        }
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}

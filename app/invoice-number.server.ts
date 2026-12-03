@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { defaultInvoiceAppearance, isInvoiceLayout, type InvoiceAppearance } from "./invoice-appearance";
 import db from "./db.server";
 
 export const defaultInvoicePrefix = "INV-";
@@ -12,10 +13,31 @@ export async function getInvoicePrefix(shop: string) {
   return series?.prefix ?? defaultInvoicePrefix;
 }
 
-export async function saveInvoicePrefix(shop: string, prefix: string) {
+export async function getInvoiceAppearance(shop: string): Promise<InvoiceAppearance> {
+  const [appearance] = await db.$queryRaw<InvoiceAppearance[]>`
+    SELECT "layout", "heading", "footer", "logoUrl", "showLogo"
+    FROM "InvoiceSeries" WHERE "shop" = ${shop}
+  `;
+  if (!appearance) return defaultInvoiceAppearance;
+  return {
+    ...appearance,
+    layout: isInvoiceLayout(appearance.layout) ? appearance.layout : defaultInvoiceAppearance.layout,
+    showLogo: Boolean(appearance.showLogo),
+  };
+}
+
+export async function saveInvoiceSettings(shop: string, prefix: string, appearance: InvoiceAppearance) {
+  const { layout, heading, footer, logoUrl, showLogo } = appearance;
   await db.$executeRaw`
-    INSERT INTO "InvoiceSeries" ("shop", "prefix") VALUES (${shop}, ${prefix})
-    ON CONFLICT ("shop") DO UPDATE SET "prefix" = excluded."prefix"
+    INSERT INTO "InvoiceSeries" ("shop", "prefix", "layout", "heading", "footer", "logoUrl", "showLogo")
+    VALUES (${shop}, ${prefix}, ${layout}, ${heading}, ${footer}, ${logoUrl}, ${showLogo})
+    ON CONFLICT ("shop") DO UPDATE SET
+      "prefix" = excluded."prefix",
+      "layout" = excluded."layout",
+      "heading" = excluded."heading",
+      "footer" = excluded."footer",
+      "logoUrl" = excluded."logoUrl",
+      "showLogo" = excluded."showLogo"
   `;
 }
 

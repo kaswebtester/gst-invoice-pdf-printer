@@ -16,7 +16,7 @@
   min-inline-size: 0;
   border: 1px solid #dce3e9;
   border-radius: 16px;
-  background: #edf2f6;
+  background: #f9eeee;
   padding: clamp(0.5rem, 3vw, 2rem);
 }
 
@@ -39,51 +39,71 @@
 }
 
 .header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-  padding-block-end: 1.5rem;
-  border-block-end: 2px solid #213e56;
+  border-block-start: 4px solid var(--invoice-accent, #a82235);
+  padding-block-start: 1rem;
 }
 
 .header h1 {
-  margin: 0;
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  margin: 1.5rem 0;
+  color: var(--invoice-accent, #a82235);
+  text-align: center;
+  text-transform: uppercase;
+  font-size: clamp(1.4rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.035em;
   line-height: 1.15;
 }
 
-.shop { margin: 0 0 0.4rem; font-weight: 700; }
-.header dl, .paper dd { margin: 0; }
-.header dt { color: #465e72; font-size: 0.75rem; }
-.header dd + dt { margin-block-start: 0.4rem; }
+.shop { margin: 0; font-size: 1.15rem; font-weight: 750; }
+.paper dd { margin: 0; }
+
+.metadata {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--invoice-rule, #ead8db);
+}
+
+.metadata dt, .sku { color: #536170; font-size: 0.75rem; }
+.metadata dd { font-weight: 650; }
+
+.tableScroll {
+  margin-block: 1.5rem;
+  overflow-x: auto;
+}
 
 .items {
   inline-size: 100%;
+  min-inline-size: 27rem;
   border-collapse: collapse;
-  margin-block: 1.5rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .items caption { text-align: start; font-weight: 700; margin-block-end: 0.5rem; }
+
 .items th, .items td {
-  padding: 0.5rem;
-  border-block-end: 1px solid #dce3e9;
+  padding: 0.55rem;
+  border-block-end: 1px solid var(--invoice-rule, #ead8db);
   text-align: start;
   vertical-align: top;
 }
 
-.items th { background: #edf2f6; }
-.items th:nth-child(2) { inline-size: 23%; }
-.items th:last-child, .items td:last-child {
-  inline-size: 3.5rem;
-  min-inline-size: 2.75rem;
-  text-align: end;
+.items thead th {
+  background: var(--invoice-tint, #f9eeee);
+  color: var(--invoice-accent, #852035);
+  border-block: 1px solid var(--invoice-accent, #ad5361);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
+.items tbody th { font-weight: 600; }
+.sku { display: block; font-weight: 400; }
+.items :is(th, td):nth-child(n+3) { text-align: end; white-space: nowrap; }
+
 .totals {
-  max-inline-size: 23rem;
+  max-inline-size: 29rem;
   margin-inline-start: auto;
   margin-block: 1.5rem;
 }
@@ -96,7 +116,16 @@
 }
 
 .totals dd { text-align: end; font-variant-numeric: tabular-nums; }
-.grandTotal { border-block-start: 2px solid #213e56; font-weight: 700; }
+.totals .grandTotal {
+  margin-block-start: 0.4rem;
+  padding: 0.65rem 0.8rem;
+  background: var(--invoice-accent, #a82235);
+  color: #fff;
+  border-radius: 3px;
+  font-weight: 750;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
 .note { margin-block-end: 0; color: #465e72; font-size: 0.75rem; }
 
 @media print {
@@ -107,5 +136,74 @@
   .preview, .paper { padding: 0; border: 0; background: #fff; }
   .paper { max-inline-size: none; box-shadow: none; }
   .header, .items tr, .totals { break-inside: avoid; }
+  .tableScroll { overflow: visible; }
+  .items { min-inline-size: 0; }
   .items thead { display: table-header-group; }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.logo {
+  display: block;
+  max-inline-size: min(45%, 9rem);
+  max-block-size: 4rem;
+  object-fit: contain;
+}
+
+.footer {
+  margin-block: 1.25rem 0;
+  white-space: pre-wrap;
+}
+
+.paper[data-layout="modern"] {
+  --invoice-accent: #353b88;
+  --invoice-tint: #edf0ff;
+  --invoice-rule: #d9ddf1;
+}
+
+.paper[data-layout="modern"] .header {
+  border-block-start: 0;
+  border-inline-start: 4px solid var(--invoice-accent);
+  padding-block-start: 0;
+  padding-inline-start: 1rem;
+}
+
+.paper[data-layout="modern"] .header h1 {
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.paper[data-layout="modern"] .metadata {
+  padding-inline: 0.75rem;
+  background: var(--invoice-tint);
+}
+
+.paper[data-layout="minimal"] {
+  --invoice-accent: #202020;
+  --invoice-tint: #fff;
+  --invoice-rule: #d4d4d4;
+  color: #202020;
+}
+
+.paper[data-layout="minimal"] .header { border-block-start-width: 1px; }
+
+.paper[data-layout="minimal"] .header h1 {
+  text-align: start;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.paper[data-layout="minimal"] .grandTotal {
+  padding-inline: 0;
+  background: #fff;
+  color: #202020;
+  border-block-start: 2px solid #202020;
+  border-radius: 0;
 }

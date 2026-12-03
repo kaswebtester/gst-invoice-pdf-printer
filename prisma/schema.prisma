@@ -37,6 +37,11 @@ model InvoiceSeries {
   shop       String          @id
   prefix     String          @default("INV-")
   nextNumber Int             @default(1)
+  layout     String          @default("classic")
+  heading    String          @default("GST invoice preview")
+  footer     String          @default("")
+  logoUrl    String          @default("")
+  showLogo   Boolean         @default(true)
   numbers    InvoiceNumber[]
 }
 

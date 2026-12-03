@@ -2,16 +2,25 @@ import { useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { Form, useLoaderData, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { assignInvoiceNumber, getInvoiceNumber } from "../invoice-number.server";
+import { assignInvoiceNumber, getInvoiceAppearance, getInvoiceNumber } from "../invoice-number.server";
 import { authenticate } from "../shopify.server";
 import { formatMoney, processedDate, type MoneySet } from "../order-format";
+import { invoiceLayouts, isInvoiceLayout, type InvoiceLayout } from "../invoice-appearance";
 import query from "../order-invoice.graphql?raw";
 import styles from "../invoice.module.css";
 
-type Item = { id: string; name: string; sku: string | null; currentQuantity: number };
+type Item = {
+  id: string;
+  name: string;
+  sku: string | null;
+  currentQuantity: number;
+  originalUnitPriceSet: MoneySet;
+  taxLines: { ratePercentage: number | null }[];
+};
 type Order = {
   name: string;
   processedAt: string;
+  currentSubtotalPriceSet: MoneySet;
   currentTotalPriceSet: MoneySet;
   currentTotalTaxSet: MoneySet;
   currentTaxLines: { title: string; ratePercentage: number | null; priceSet: MoneySet }[];
@@ -85,12 +94,16 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     pageInfo = page.order.lineItems.pageInfo;
   }
 
-  const invoiceNumber = await getInvoiceNumber(session.shop, id);
+  const [invoiceNumber, appearance] = await Promise.all([
+    getInvoiceNumber(session.shop, id),
+    getInvoiceAppearance(session.shop),
+  ]);
   return {
     shopName: shop.name,
     loadedAt: new Date().toISOString(),
     invoice,
     invoiceNumber,
+    appearance,
     items: items.filter((item) => item.currentQuantity > 0),
   };
 }
@@ -100,9 +113,14 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => [
 ];
 
 export default function InvoicePreview() {
-  const { shopName, loadedAt, invoice, invoiceNumber, items } = useLoaderData<typeof loader>();
+  const { shopName, loadedAt, invoice, invoiceNumber, appearance, items } = useLoaderData<typeof loader>();
   const navigation = useNavigation();
   const revalidator = useRevalidator();
+  const [layoutOverride, setLayoutOverride] = useState<InvoiceLayout>();
+  const [logoOverride, setLogoOverride] = useState<boolean>();
+  const [failedLogo, setFailedLogo] = useState("");
+  const layout = layoutOverride ?? appearance.layout;
+  const showLogo = logoOverride ?? appearance.showLogo;
   const [copyMessage, setCopyMessage] = useState("");
   const refreshing = revalidator.state !== "idle";
   const busy = refreshing || navigation.state !== "idle";
@@ -145,6 +163,26 @@ export default function InvoicePreview() {
               {copyMessage && <span role="status">{copyMessage}</span>}
             </s-stack>
           </s-section>
+          <s-section heading="Document appearance">
+            <s-stack gap="small">
+              <s-select label="Layout" onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (isInvoiceLayout(value)) setLayoutOverride(value);
+              }}>
+                {Object.entries(invoiceLayouts).map(([value, label]) => (
+                  <s-option key={value} value={value} selected={layout === value}>{label}</s-option>
+                ))}
+              </s-select>
+              {appearance.logoUrl && (
+                <s-checkbox label="Show logo" checked={showLogo} onChange={(event) => setLogoOverride(event.currentTarget.checked)} />
+              )}
+              {showLogo && appearance.logoUrl && failedLogo === appearance.logoUrl && (
+                <s-text color="subdued">The logo could not be loaded. Check its URL in Invoice settings.</s-text>
+              )}
+              <s-link href={`/app/settings?${searchParams}`}>Edit defaults and logo</s-link>
+              <s-text color="subdued">Layout and logo changes here apply to this preview.</s-text>
+            </s-stack>
+          </s-section>
           <s-section heading="Shopify data">
             <s-stack gap="small">
               <s-text color="subdued">
@@ -161,42 +199,70 @@ export default function InvoicePreview() {
           </s-section>
         </aside>
         <div className={styles.preview} aria-busy={busy}>
-          <article className={styles.paper}>
+          <article className={styles.paper} data-layout={layout}>
             <header className={styles.header}>
-              <div>
+              <div className={styles.brand}>
                 <p className={styles.shop}>{shopName}</p>
-                <h1>Invoice preview</h1>
-              </div>
-              <dl>
-                {invoiceNumber && (
-                  <>
-                    <dt>Invoice number</dt>
-                    <dd>{invoiceNumber}</dd>
-                  </>
+                {showLogo && appearance.logoUrl && failedLogo !== appearance.logoUrl && (
+                  <img className={styles.logo} src={appearance.logoUrl} alt={`${shopName} logo`} referrerPolicy="no-referrer"
+                    onError={() => setFailedLogo(appearance.logoUrl)} />
                 )}
-                <dt>Shopify order</dt>
-                <dd>{invoice.name}</dd>
-                <dt>Processed (UTC)</dt>
-                <dd><time dateTime={invoice.processedAt}>{processedDate.format(new Date(invoice.processedAt))}</time></dd>
+              </div>
+              <h1>{appearance.heading}</h1>
+              <dl className={styles.metadata}>
+                <div>
+                  <dt>Shopify order</dt>
+                  <dd>{invoice.name}</dd>
+                </div>
+                <div>
+                  <dt>Order date (UTC)</dt>
+                  <dd><time dateTime={invoice.processedAt}>{processedDate.format(new Date(invoice.processedAt))}</time></dd>
+                </div>
+                <div>
+                  <dt>Invoice number</dt>
+                  <dd>{invoiceNumber ?? "Unassigned"}</dd>
+                </div>
               </dl>
             </header>
 
-            <table className={styles.items}>
-              <caption>Current order items ({items.length})</caption>
-              <thead>
-                <tr><th scope="col">Item</th><th scope="col">SKU</th><th scope="col">Qty</th></tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.name}</td><td>{item.sku || "—"}</td><td>{item.currentQuantity}</td>
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll the wide table. */}
+            <div className={styles.tableScroll} tabIndex={0} role="region" aria-label="Order line items">
+              <table className={styles.items}>
+                <caption>Current order items</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">No.</th>
+                    <th scope="col">Item</th>
+                    <th scope="col">Unit price*</th>
+                    <th scope="col">Tax rates</th>
+                    <th scope="col">Qty</th>
                   </tr>
-                ))}
-                {items.length === 0 && <tr><td colSpan={3}>No remaining items.</td></tr>}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {items.map((item, index) => (
+                    <tr key={item.id}>
+                      <td>{String(index + 1).padStart(2, "0")}</td>
+                      <th scope="row">
+                        {item.name}
+                        {item.sku && <span className={styles.sku}>SKU {item.sku}</span>}
+                      </th>
+                      <td>{formatMoney(item.originalUnitPriceSet.shopMoney)}</td>
+                      <td>{item.taxLines.flatMap(({ ratePercentage }) =>
+                        ratePercentage === null ? [] : [`${ratePercentage}%`],
+                      ).join(" + ") || "—"}</td>
+                      <td>{item.currentQuantity}</td>
+                    </tr>
+                  ))}
+                  {items.length === 0 && <tr><td colSpan={5}>No remaining items.</td></tr>}
+                </tbody>
+              </table>
+            </div>
 
             <dl className={styles.totals}>
+              <div>
+                <dt>Current subtotal</dt>
+                <dd>{formatMoney(invoice.currentSubtotalPriceSet.shopMoney)}</dd>
+              </div>
               {invoice.currentTaxLines.map((tax, index) => (
                 <div key={`${tax.title}-${tax.ratePercentage}-${index}`}>
                   <dt>{tax.title}{tax.ratePercentage === null ? "" : ` (${tax.ratePercentage}%)`}</dt>
@@ -212,7 +278,8 @@ export default function InvoicePreview() {
                 <dd>{formatMoney(invoice.currentTotalPriceSet.shopMoney)}</dd>
               </div>
             </dl>
-            <p className={styles.note}>Order summary generated from current Shopify data. Order edits and refunds may change the amounts shown.</p>
+            {appearance.footer && <p className={styles.footer}>{appearance.footer}</p>}
+            <p className={styles.note}>*Unit prices are original Shopify prices before discounts. Quantities and order totals reflect the current order and may change after edits or refunds.</p>
           </article>
         </div>
       </div>

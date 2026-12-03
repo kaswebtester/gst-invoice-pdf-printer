@@ -1,0 +1,5 @@
+ALTER TABLE "InvoiceSeries" ADD COLUMN "layout" TEXT NOT NULL DEFAULT 'classic';
+ALTER TABLE "InvoiceSeries" ADD COLUMN "heading" TEXT NOT NULL DEFAULT 'GST invoice preview';
+ALTER TABLE "InvoiceSeries" ADD COLUMN "footer" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "InvoiceSeries" ADD COLUMN "logoUrl" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "InvoiceSeries" ADD COLUMN "showLogo" BOOLEAN NOT NULL DEFAULT true;
